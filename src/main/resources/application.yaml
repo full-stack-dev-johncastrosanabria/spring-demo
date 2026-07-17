@@ -1,24 +1,47 @@
+# ============================================================================
+# APPLICATION CONFIGURATION (application.yaml)
+# ============================================================================
+# Spring Boot reads this file at startup to configure the app. Values use the
+# ${VAR:default} syntax, meaning "read environment variable VAR, or fall back to
+# the default after the colon". This lets the same build run locally and in
+# production without code changes — see docs/02-mysql-environment-setup.md.
+
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/InterviewCleanApiDb?useSSL=false&serverTimezone=UTC
-    username: root
-    password: Cnzmws67
+    # JDBC connection string to MySQL. Overridable via the DB_URL env var.
+    #   useSSL=false          -> disables SSL for local dev (enable it in prod).
+    #   serverTimezone=UTC    -> avoids timezone drift between app and DB.
+    url: ${DB_URL:jdbc:mysql://localhost:3306/InterviewCleanApiDb?useSSL=false&serverTimezone=UTC}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    # The MySQL JDBC driver class (provided by the mysql-connector-j dependency).
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
     hibernate:
+      # ddl-auto = none -> Hibernate NEVER creates/alters tables. The schema is
+      # managed manually (or by migrations). Safe default for real databases.
+      # Other values: validate, update, create, create-drop (dev only).
       ddl-auto: none
       naming:
+        # Use column names EXACTLY as written in @Column (no snake_case rewrite),
+        # which is why the entity maps to "Id", "Name", "Price", etc.
         physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    # Log every SQL statement Hibernate runs — great for learning/debugging.
     show-sql: true
+    # Close the persistence context at the end of the service call, NOT the web
+    # request. Disabling Open-Session-In-View is a recommended best practice.
     open-in-view: false
     properties:
       hibernate:
+        # Pretty-print the logged SQL so it is readable.
         format_sql: true
 
 server:
   port: 8080
   error:
+    # Hide internal error details from HTTP responses (defense in depth — the
+    # GlobalExceptionHandler already returns controlled messages).
     include-message: never
     include-binding-errors: never
     include-stacktrace: never
